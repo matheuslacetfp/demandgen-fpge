@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DemandGen FPGE — Checklist de cenas e entregas</title>
+<style>
+:root{
+  --bg:#1d0b33; --bg2:#2a1150; --card:#341863; --card2:#3d1d75;
+  --roxo:#7c3aed; --roxo-aceso:#a855f7; --rosa:#ec4899;
+  --texto:#ffffff; --texto-suave:#e9ddff; --borda:#5b34a3;
+  --ok:#c084fc; --alerta:#fbbf24; --erro:#fb7185;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:linear-gradient(160deg,var(--bg),var(--bg2));color:var(--texto);line-height:1.45}
+header{padding:28px 20px 10px;max-width:1180px;margin:0 auto}
+h1{margin:0 0 4px;font-size:clamp(24px,4vw,38px)}
+h1 .destaque{color:var(--rosa)}
+.sub{color:var(--texto-suave);margin:0 0 14px}
+main{max-width:1180px;margin:0 auto;padding:10px 20px 60px}
+section{background:rgba(52,24,99,.55);border:1px solid var(--borda);border-radius:16px;padding:20px;margin:18px 0}
+h2{margin:0 0 14px;font-size:22px}
+h3{margin:18px 0 8px;font-size:17px;color:var(--texto-suave)}
+.aviso{border-radius:12px;padding:12px 16px;margin:14px 0;font-weight:600}
+.aviso.local{background:#4a2b00;border:1px solid var(--alerta);color:#ffe9b0}
+.aviso.online{background:#2e1065;border:1px solid var(--roxo-aceso);color:var(--texto-suave)}
+#saveState{position:sticky;top:0;z-index:20;background:var(--bg2);border-bottom:1px solid var(--borda);padding:8px 20px;font-size:14px;color:var(--texto-suave)}
+#saveState b{color:#fff}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--borda);border-radius:14px;padding:14px}
+.card .num{font-size:30px;font-weight:800}
+.card .rot{color:var(--texto-suave);font-size:13px}
+.barra{height:10px;background:#241047;border-radius:99px;overflow:hidden;margin-top:8px}
+.barra>i{display:block;height:100%;background:linear-gradient(90deg,var(--roxo-aceso),var(--rosa));width:0;transition:width .3s}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px;border-bottom:1px solid var(--borda);text-align:left;vertical-align:middle}
+th{color:var(--texto-suave);font-size:13px}
+select,input[type=text],textarea{background:#241047;color:#fff;border:1px solid var(--borda);border-radius:8px;padding:8px;width:100%;font:inherit;font-size:14px}
+select:focus,input:focus,textarea:focus{outline:2px solid var(--rosa);outline-offset:1px}
+label{font-size:12px;color:var(--texto-suave);display:block;margin:8px 0 3px}
+button{background:linear-gradient(90deg,var(--roxo),var(--rosa));color:#fff;border:0;border-radius:10px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer}
+button.secundario{background:var(--card2);border:1px solid var(--roxo-aceso);padding:6px 12px;font-size:13px}
+button:active{transform:scale(.98)}
+.filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px}
+.grupo-video{margin-top:26px}
+.grupo-video>h3{font-size:20px;color:#fff;border-left:5px solid var(--rosa);padding-left:10px}
+.alerta-video{background:#4a2b00;border:1px solid var(--alerta);color:#ffe9b0;border-radius:10px;padding:10px 14px;margin:8px 0}
+.plano{background:var(--card);border:1px solid var(--borda);border-radius:14px;padding:16px;margin:12px 0}
+.plano.oculto{display:none}
+.plano-cab{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}
+.plano-id{font-weight:800;font-size:18px;color:var(--rosa)}
+.trecho{background:var(--roxo);border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700}
+.cena{font-weight:600;margin:6px 0 2px}
+.fallback{color:var(--texto-suave);font-size:14px;margin:2px 0 10px}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.slot{background:rgba(36,16,71,.65);border:1px solid var(--borda);border-radius:12px;padding:12px}
+.slot h4{margin:0 0 4px;font-size:15px}
+.nome-arquivo{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
+.nome-arquivo code{background:#170838;border:1px dashed var(--roxo-aceso);border-radius:8px;padding:5px 9px;font-size:13px;word-break:break-all}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ol.regras li,ul.lista li{margin:7px 0}
+.etapa,.pendencia{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--borda);border-radius:12px;padding:12px 14px;margin:10px 0}
+.etapa input[type=checkbox]{width:22px;height:22px;accent-color:var(--rosa);flex:0 0 auto;margin-top:2px}
+.etapa .txt,.pendencia .txt{flex:1}
+.etapa.feita .txt{text-decoration:line-through;color:var(--texto-suave)}
+.pendencia select{width:auto;flex:0 0 auto}
+.rodape{color:var(--texto-suave);font-size:13px;text-align:center;padding:20px}
+@media(max-width:760px){
+  .slots{grid-template-columns:1fr}
+  .grid2{grid-template-columns:1fr}
+  section{padding:14px}
+  th:nth-child(2),td:nth-child(2){display:none}
+  .pendencia{flex-direction:column}
+  .pendencia select{width:100%}
+}
+</style>
+</head>
+<body>
+<div id="saveState">Estado: <b id="saveLabel">carregando…</b></div>
+<header>
+  <h1>DemandGen <span class="destaque">FPGE</span></h1>
+  <p class="sub">Campanha de marca no Google Demand Gen — 5 vídeos de 30–37s, 15 arquivos finais (9:16, 1:1 e 16:9). Só banco de vídeo do FPGE, locução nova em voz única (não é a da Fernanda), sem oferta/preço/prazo.</p>
+  <div id="modoAviso" class="aviso local">Carregando dados…</div>
+  <button id="btnCsv" type="button">⬇ Exportar CSV da checklist</button>
+</header>
+<main>
+
+<section id="painel">
+  <h2>Painel geral</h2>
+  <div class="cards" id="cardsResumo"></div>
+  <h3>Progresso por vídeo (takes separados ou aprovados)</h3>
+  <div class="cards" id="cardsVideos"></div>
+  <h3>Arquivos finais — 15 entregas</h3>
+  <div style="overflow-x:auto">
+  <table>
+    <thead><tr><th>Arquivo</th><th>Formato</th><th>Status</th></tr></thead>
+    <tbody id="entregasBody"></tbody>
+  </table>
+  </div>
+</section>
+
+<section id="checklist">
+  <h2>Checklist de cenas — 41 planos, 82 takes</h2>
+  <p>Cada plano tem <b>principal</b> e <b>reserva</b>, com pelo menos <b>3s úteis</b> cada (corte final de 2–3s). Nenhum take se repete entre vídeos (exceto o final padrão). Abertura de cada vídeo: rosto/pessoa em ação em plano fechado, 2º plano até o segundo 3. Reprovou em autorização ou vertical: descarta e usa a reserva.</p>
+  <div class="filtros">
+    <div><label for="filtroVideo">Vídeo</label>
+      <select id="filtroVideo">
+        <option value="">Todos</option><option value="Final">Final padrão</option>
+        <option value="V1">V1 — Escrever bem se ensina</option>
+        <option value="V2">V2 — Cada aula tem um motivo</option>
+        <option value="V3">V3 — Professor de verdade</option>
+        <option value="V4">V4 — A correção não termina na nota</option>
+        <option value="V5">V5 — Fernanda também está na monitoria</option>
+      </select></div>
+    <div><label for="filtroStatus">Status do take</label>
+      <select id="filtroStatus">
+        <option value="">Todos</option>
+        <option value="a separar">A separar</option>
+        <option value="separado">Separado</option>
+        <option value="aprovado">Aprovado</option>
+        <option value="descartado">Descartado</option>
+      </select></div>
+    <div><label for="busca">Buscar (cena, fonte, responsável…)</label>
+      <input type="text" id="busca" placeholder="Ex.: monitoria, fone, V3_02"></div>
+  </div>
+  <p id="contagemFiltro" class="sub"></p>
+  <div id="listaPlanos"></div>
+</section>
+
+<section id="regras">
+  <h2>Regras do briefing</h2>
+  <h3>As 8 regras do Google (conferir antes da aprovação)</h3>
+  <ol class="regras">
+    <li><b>Marca até 5s</b> (meta interna: 3s) — logo na tela desde o 1º quadro + nome na 1ª frase da locução.</li>
+    <li><b>Marca do início ao fim</b>, vista e ouvida — logo pequeno fixo o vídeo todo; logo grande no final com nome falado.</li>
+    <li><b>Abrir com pessoas em plano fechado</b>, 2+ planos nos 5 primeiros segundos — 1º quadro é rosto/pessoa em ação, nunca cartela; 1º corte até o segundo 3.</li>
+    <li><b>Uma mensagem por vídeo</b>, linguagem simples — texto na tela reforça a locução, sem informação nova.</li>
+    <li><b>Chamada na tela e na voz</b> — “Conheça as aulas” escrito quando a locução diz.</li>
+    <li><b>Mais de 15s</b> (abaixo de 10s não roda in-stream) — aqui 30–37s, com 1–2s de logo depois da última palavra.</li>
+    <li><b>Funcionar com e sem som</b> — legenda completa de todas as falas (YouTube home/Discover começam mudos; Shorts com som).</li>
+    <li><b>Zona segura</b> — logo, legenda e rostos dentro do gabarito do Google. No Shorts o botão aparece aos 3s.</li>
+  </ol>
+  <h3>Critério de aceite do take (vale pra todo take)</h3>
+  <ul class="lista">
+    <li>Autorização de imagem válida para anúncio pago (menor de idade: responsável assinou).</li>
+    <li>Pessoa no centro do quadro — sobrevive ao 9:16 e ao 1:1 sem cortar rosto/mãos importantes.</li>
+    <li>Algo acontece na cena (escreve, explica, pergunta, aponta) — sem pose, sem sorriso pra câmera, sem plano vazio.</li>
+    <li>Ninguém falando de frente pra câmera sob a locução.</li>
+    <li>Sem data, campanha antiga, preço ou identidade visual fora de uso.</li>
+    <li>Sem ponto turístico/elemento regional (campanha nacional).</li>
+    <li>Sem nome, foto de perfil, e-mail ou nº de inscrição visível (ou cobrível sem estragar o plano).</li>
+    <li>Rosto fora das zonas de botão/legenda do Google; nada de texto sobre o rosto da Fernanda.</li>
+    <li>Som ambiente da cena aproveitável (vai baixo, sob a locução).</li>
+    <li>Imagem prova a locução (monitoria = cena de monitoria, não aula/evento). Só mostrar como nota mil quem de fato tirou mil.</li>
+    <li>Prioridade do banco: aulas, monitorias e gravações com Fernanda → estudantes e professores → eventos/podcast só complementam.</li>
+  </ul>
+  <h3>Identidade visual</h3>
+  <ul class="lista">
+    <li>Roxo predominante; destaques roxo mais aceso ou rosa, nunca verde-limão.</li>
+    <li>Legendas/textos claros em branco. Logo oficial, branco quando preciso, sem alterar tipografia.</li>
+    <li>Nenhum texto sobre o rosto de Fernanda. Sem @ no rodapé, sem numeração de vídeo.</li>
+    <li>Mesma fonte, mesmo estilo de legenda e mesma trilha nos cinco. Cores originais; ajustar só luz/contraste pra combinar takes.</li>
+    <li>Final padrão igual nos cinco: Fernanda com equipe/alunos (“Conheça as aulas”) → fundo roxo, logo grande, “Aqui, transformamos conhecimento em futuro.” → logo permanece 1–2s.</li>
+    <li>Anúncio: nome da empresa “Fernanda Pessoa”, botão “Saiba mais”.</li>
+  </ul>
+</section>
+
+<section id="etapas">
+  <h2>Ordem de trabalho</h2>
+  <div id="listaEtapas"></div>
+</section>
+
+<section id="pendencias">
+  <h2>Confirmar antes de publicar</h2>
+  <div id="listaPendencias"></div>
+</section>
+
+</main>
+<p class="rodape">DemandGen FPGE · página interna da equipe · dados compartilhados via Supabase quando configurado</p>
+
+<script>
+"use strict";
+/* ============================================================
+   CONFIGURAÇÃO DO SUPABASE — cole aqui os dados do projeto
+   (Supabase → Settings → API: Project URL e anon public key)
+   Enquanto estiver vazio, a página funciona em modo local.
+   ============================================================ */
+const SUPABASE_URL = "";       // ex.: "https://abcdefgh.supabase.co"
+const SUPABASE_ANON_KEY = "";  // anon public key (é pública por design)
+
+const PLANOS = [{"id": "F_01", "video": "Final", "trecho": "-", "cena": "Fernanda com equipe ou alunos em aula", "fallback": "Fernanda com turma em plano que feche no vertical"}, {"id": "V1_01A", "video": "V1", "trecho": "0-4s", "cena": "Fernanda em close lendo um texto (abertura rosto)", "fallback": "Fernanda de perfil lendo"}, {"id": "V1_01B", "video": "V1", "trecho": "0-4s", "cena": "Mao da Fernanda na folha", "fallback": "Close de mao corrigindo"}, {"id": "V1_02A", "video": "V1", "trecho": "4-11s", "cena": "Aluno para de escrever e rele", "fallback": "Aluno olhando a folha em close"}, {"id": "V1_02B", "video": "V1", "trecho": "4-11s", "cena": "Close na folha pela metade", "fallback": "Aluno escrevendo plano medio"}, {"id": "V1_03A", "video": "V1", "trecho": "11-20s", "cena": "Redacao marcada com cores da Redacao Colorida", "fallback": "Fernanda usando cores no quadro ou slide"}, {"id": "V1_03B", "video": "V1", "trecho": "11-20s", "cena": "Fernanda explicando no quadro sem falar pra camera", "fallback": "Fernanda de perfil no quadro"}, {"id": "V1_04", "video": "V1", "trecho": "20-25s", "cena": "Alunos nota mil comemorando (conferir identidade)", "fallback": "Fernanda com a turma"}, {"id": "V2_01A", "video": "V2", "trecho": "0-9s", "cena": "Aluno estudando com fone em close (abertura)", "fallback": "Aluno no computador com fone"}, {"id": "V2_01B", "video": "V2", "trecho": "0-9s", "cena": "Professor em aula com quadro e turma", "fallback": "Bastidor de gravacao de aula"}, {"id": "V2_01C", "video": "V2", "trecho": "0-9s", "cena": "Professor e aluno conversando", "fallback": "Professor atendendo aluno"}, {"id": "V2_02", "video": "V2", "trecho": "9-12s", "cena": "Professor atendendo aluno na carteira", "fallback": "Professor ao lado do aluno apontando caderno"}, {"id": "V2_03A", "video": "V2", "trecho": "12-20s", "cena": "Equipe preparando aula material ou reuniao pedagogica", "fallback": "Professor organizando material antes da aula"}, {"id": "V2_03B", "video": "V2", "trecho": "12-20s", "cena": "Aluno com duvida", "fallback": "Aluno olhando caderno em close"}, {"id": "V2_03C", "video": "V2", "trecho": "12-20s", "cena": "Professor voltando ao quadro pra retomar", "fallback": "Professor apontando no quadro"}, {"id": "V2_04A", "video": "V2", "trecho": "20-26s", "cena": "Aula de um professor (novo no V2)", "fallback": "Bastidor de gravacao"}, {"id": "V2_04B", "video": "V2", "trecho": "20-26s", "cena": "Aula de outro professor em sequencia", "fallback": "Bastidor de gravacao"}, {"id": "V3_01A", "video": "V3", "trecho": "0-5s", "cena": "Professor 1 em aula em close (abertura)", "fallback": "Bastidor de gravacao de aula"}, {"id": "V3_01B", "video": "V3", "trecho": "0-5s", "cena": "Professor 2 em aula em close", "fallback": "Bastidor de gravacao de aula"}, {"id": "V3_01C", "video": "V3", "trecho": "0-5s", "cena": "Professor 3 em aula em close (se houver)", "fallback": "Turma em aula"}, {"id": "V3_02A", "video": "V3", "trecho": "5-12s", "cena": "Aluno fazendo pergunta", "fallback": "Aluno levantando a mao"}, {"id": "V3_02B", "video": "V3", "trecho": "5-12s", "cena": "Professor apaga quadro e explica de novo", "fallback": "Professor reexplicando no quadro"}, {"id": "V3_03A", "video": "V3", "trecho": "12-16s", "cena": "Camera ou estudio durante gravacao nossa", "fallback": "Detalhe de microfone ou camera"}, {"id": "V3_03B", "video": "V3", "trecho": "12-16s", "cena": "Sala cheia (corte seco Ensinar nao)", "fallback": "Turma assistindo aula"}, {"id": "V3_04A", "video": "V3", "trecho": "16-24s", "cena": "Aluno travado no exercicio", "fallback": "Aluno olhando caderno em close"}, {"id": "V3_04B", "video": "V3", "trecho": "16-24s", "cena": "Professor se aproxima e aponta no caderno", "fallback": "Professor atendendo aluno"}, {"id": "V4_01A", "video": "V4", "trecho": "0-6s", "cena": "Fernanda ou corretor lendo redacao em close (abertura)", "fallback": "Corretor lendo de perfil"}, {"id": "V4_01B", "video": "V4", "trecho": "0-6s", "cena": "Mao fazendo anotacao na redacao", "fallback": "Close de correcao na folha"}, {"id": "V4_02A", "video": "V4", "trecho": "6-10s", "cena": "Tela com comentarios de correcao sem dados pessoais", "fallback": "Detalhe da correcao na folha"}, {"id": "V4_02B", "video": "V4", "trecho": "6-10s", "cena": "Aluno colocando o fone", "fallback": "Aluno com fone ouvindo"}, {"id": "V4_03A", "video": "V4", "trecho": "10-17s", "cena": "Aluno ouvindo e anotando", "fallback": "Aluno anotando em close"}, {"id": "V4_03B", "video": "V4", "trecho": "10-17s", "cena": "Trecho da redacao em detalhe sem nome ou inscricao", "fallback": "Folha corrigida em detalhe"}, {"id": "V4_04", "video": "V4", "trecho": "17-23s", "cena": "Aluno rele o texto e volta a escrever", "fallback": "Aluno escrevendo plano medio"}, {"id": "V5_01A", "video": "V5", "trecho": "0-5s", "cena": "Fernanda em monitoria real em close (abertura)", "fallback": "AVISAR MARKETING se nao houver"}, {"id": "V5_01B", "video": "V5", "trecho": "0-5s", "cena": "Aluno com Fernanda na monitoria", "fallback": "AVISAR MARKETING se nao houver"}, {"id": "V5_02A", "video": "V5", "trecho": "5-12s", "cena": "Fernanda corrigindo texto de aluno", "fallback": "AVISAR MARKETING se nao houver"}, {"id": "V5_02B", "video": "V5", "trecho": "5-12s", "cena": "Professores e monitores atendendo em monitoria", "fallback": "Nao substituir por aula: avisar marketing"}, {"id": "V5_03A", "video": "V5", "trecho": "12-18s", "cena": "Aluno mostra caderno ou tela sem dados pessoais", "fallback": "Aluno mostrando caderno em close"}, {"id": "V5_03B", "video": "V5", "trecho": "12-18s", "cena": "Monitor aponta e explica", "fallback": "Professor explicando ao aluno"}, {"id": "V5_04A", "video": "V5", "trecho": "18-25s", "cena": "Aluno assistindo aula no celular ou computador com fone", "fallback": "Tela da plataforma sem dados pessoais"}, {"id": "V5_04B", "video": "V5", "trecho": "18-25s", "cena": "Atendimento em monitoria", "fallback": "Monitoria em plano medio"}];
+const VIDEOS = {
+  "Final":"Final padrão (reutilizado nos cinco)",
+  "V1":"V1 — Escrever bem se ensina (~36s)",
+  "V2":"V2 — Cada aula tem um motivo (~37s)",
+  "V3":"V3 — Professor de verdade (~35s)",
+  "V4":"V4 — A correção não termina na nota (~34s)",
+  "V5":"V5 — Fernanda também está na monitoria (~36s)"
+};
+const FORMATOS = [["9x16","9:16 · 1080x1920"],["1x1","1:1 · 1080x1080"],["16x9","16:9 · 1920x1080"]];
+const ENTREGAS = [];
+["V1","V2","V3","V4","V5"].forEach(v=>FORMATOS.forEach(f=>ENTREGAS.push({id:"FPGE_DG_"+v+"_"+f[0],formato:f[1]})));
+const ETAPAS = [
+  ["etapa1","1. Separar cenas da lista + conferir autorizações de imagem"],
+  ["etapa2","2. Gravar a locução dos cinco em uma sessão (voz única, não é a da Fernanda; texto aprovado não muda)"],
+  ["etapa3","3. Montar o final padrão e aprovar"],
+  ["etapa4","4. Editar o V1 em 9:16 e aprovar (define ritmo, legenda e trilha)"],
+  ["etapa5","5. Editar V2–V5 em 9:16"],
+  ["etapa6","6. Adaptar os cinco pra 1:1 e 16:9, revendo o enquadramento de cada corte"]
+];
+const PENDENCIAS = [
+  ["pend_v1_nota_mil","V1 — Os 28 nota mil estudaram com a Redação Colorida?"],
+  ["pend_v1_registro","V1 — Registro da Redação Colorida já concedido pra usar ®?"],
+  ["pend_v1_numero","V1 — O número de 28 continua certo após o Enem 2026 (jan)?"],
+  ["pend_v2_planejamento","V2 — Quem planeja as aulas acompanha os alunos no dia a dia?"],
+  ["pend_v3_professores","V3 — Todos os professores têm anos de sala de aula?"],
+  ["pend_v4_audio","V4 — Todo aluno pode receber correção em áudio ou só alguns planos?"],
+  ["pend_v5_frequencia","V5 — Qual a frequência da Fernanda nas monitorias?"],
+  ["pend_v5_correcao","V5 — Todos os professores/monitores corrigem textos?"],
+  ["pend_botao","Destino do botão — a página permite assistir a uma aula ou conhecê-las?"]
+];
+const STATUS_TAKE = ["a separar","separado","aprovado","descartado"];
+const STATUS_ENTREGA = ["a fazer","em edição","em aprovação","aprovado","entregue"];
+const STATUS_PEND = ["pendente","confirmado","ajustar texto"];
+const SIM_NAO = ["pendente","sim","não"];
+const LS_KEY = "demandgen-fpge-v1";
+
+let state = {takes:{}, entregas:{}, etapas:{}, pendencias:{}};
+let modoOnline = false;
+const pendentesSalvar = new Map(); // chave tabela:id -> {tabela, registro}
+let timerSalvar = null;
+
+function takePadrao(){return {fonte:"",tc_in:"",tc_out:"",autorizacao:"pendente",vertical_ok:"pendente",status:"a separar",responsavel:"",observacao:""};}
+function getTake(planoId, slot){
+  const id = planoId+"__"+slot;
+  if(!state.takes[id]) state.takes[id] = takePadrao();
+  return state.takes[id];
+}
+function slug(texto){
+  return texto.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()
+    .replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").split("-").slice(0,4).join("-");
+}
+function nomeArquivo(plano, slot){
+  const base = "DG_"+plano.id+"_"+slug(plano.cena);
+  return slot==="reserva" ? "DG_"+plano.id+"_reserva-"+slug(plano.cena) : base;
+}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function opcoes(lista, atual){
+  return lista.map(o=>'<option value="'+esc(o)+'"'+(o===atual?" selected":"")+'>'+esc(o)+'</option>').join("");
+}
+function setSaveLabel(txt){document.getElementById("saveLabel").textContent = txt;}
+
+/* ---------- persistência local (sempre, como backup) ---------- */
+function salvarLocal(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){ /* sem espaço/permissão */ }
+}
+function carregarLocal(){
+  try{
+    const bruto = localStorage.getItem(LS_KEY);
+    if(bruto){ const s = JSON.parse(bruto); if(s && s.takes) state = Object.assign(state, s); }
+  }catch(e){ /* ignora */ }
+}
+
+/* ---------- Supabase via REST ---------- */
+function supabaseConfigurado(){ return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY); }
+function headersSupabase(extra){
+  return Object.assign({
+    "apikey": SUPABASE_ANON_KEY,
+    "Authorization": "Bearer "+SUPABASE_ANON_KEY,
+    "Content-Type": "application/json"
+  }, extra||{});
+}
+async function supabaseGet(tabela){
+  const r = await fetch(SUPABASE_URL.replace(/\/$/,"")+"/rest/v1/"+tabela+"?select=*", {headers:headersSupabase()});
+  if(!r.ok) throw new Error(tabela+" HTTP "+r.status);
+  return r.json();
+}
+async function supabaseUpsert(tabela, registro){
+  const r = await fetch(SUPABASE_URL.replace(/\/$/,"")+"/rest/v1/"+tabela, {
+    method:"POST",
+    headers:headersSupabase({"Prefer":"resolution=merge-duplicates,return=minimal"}),
+    body:JSON.stringify(registro)
+  });
+  if(!r.ok) throw new Error(tabela+" HTTP "+r.status);
+}
+async function carregarSupabase(){
+  const [takes, entregas, etapas, pendencias] = await Promise.all([
+    supabaseGet("dg_takes"), supabaseGet("dg_entregas"),
+    supabaseGet("dg_etapas"), supabaseGet("dg_pendencias")
+  ]);
+  takes.forEach(t=>{ state.takes[t.id] = Object.assign(takePadrao(), {
+    fonte:t.fonte||"", tc_in:t.tc_in||"", tc_out:t.tc_out||"",
+    autorizacao:t.autorizacao||"pendente", vertical_ok:t.vertical_ok||"pendente",
+    status:t.status||"a separar", responsavel:t.responsavel||"", observacao:t.observacao||""
+  });});
+  entregas.forEach(e=>{ state.entregas[e.id] = e.status||"a fazer"; });
+  etapas.forEach(e=>{ state.etapas[e.id] = Boolean(e.feito); });
+  pendencias.forEach(p=>{ state.pendencias[p.id] = p.status||"pendente"; });
+}
+function agendarSalvar(tabela, registro){
+  salvarLocal();
+  if(!modoOnline){ setSaveLabel("salvo neste navegador (modo local)"); return; }
+  pendentesSalvar.set(tabela+":"+registro.id, {tabela, registro});
+  setSaveLabel("salvando…");
+  clearTimeout(timerSalvar);
+  timerSalvar = setTimeout(descarregarSalvamentos, 700);
+}
+async function descarregarSalvamentos(){
+  const itens = Array.from(pendentesSalvar.values());
+  pendentesSalvar.clear();
+  let erro = null;
+  for(const item of itens){
+    try{ await supabaseUpsert(item.tabela, item.registro); }
+    catch(e){ erro = e; pendentesSalvar.set(item.tabela+":"+item.registro.id, item); }
+  }
+  if(erro){
+    setSaveLabel("ERRO ao salvar no Supabase — edição guardada neste navegador, tentando de novo em 5s");
+    clearTimeout(timerSalvar);
+    timerSalvar = setTimeout(descarregarSalvamentos, 5000);
+  }else{
+    setSaveLabel("salvo no Supabase ✓ "+new Date().toLocaleTimeString("pt-BR"));
+  }
+}
+function registroTake(planoId, slot){
+  const t = getTake(planoId, slot);
+  return {id:planoId+"__"+slot, fonte:t.fonte, tc_in:t.tc_in, tc_out:t.tc_out,
+    autorizacao:t.autorizacao, vertical_ok:t.vertical_ok, status:t.status,
+    responsavel:t.responsavel, observacao:t.observacao, updated_at:new Date().toISOString()};
+}
+
+/* ---------- render ---------- */
+function progressoTakes(filtroVideo){
+  let total=0, prontos=0, aprovados=0;
+  PLANOS.forEach(p=>{
+    if(filtroVideo && p.video!==filtroVideo) return;
+    ["principal","reserva"].forEach(slot=>{
+      total++;
+      const st = getTake(p.id, slot).status;
+      if(st==="separado"||st==="aprovado") prontos++;
+      if(st==="aprovado") aprovados++;
+    });
+  });
+  return {total, prontos, aprovados};
+}
+function cardProgresso(rotulo, prog){
+  const pct = prog.total ? Math.round(100*prog.prontos/prog.total) : 0;
+  return '<div class="card"><div class="num">'+prog.prontos+'<span style="font-size:16px;color:var(--texto-suave)">/'+prog.total+'</span></div>'
+    +'<div class="rot">'+esc(rotulo)+' · '+prog.aprovados+' aprovados · '+pct+'%</div>'
+    +'<div class="barra"><i style="width:'+pct+'%"></i></div></div>';
+}
+function renderPainel(){
+  const geral = progressoTakes(null);
+  const entregues = ENTREGAS.filter(e=>state.entregas[e.id]==="entregue").length;
+  const etapasFeitas = ETAPAS.filter(e=>state.etapas[e[0]]).length;
+  const pendAbertas = PENDENCIAS.filter(p=>(state.pendencias[p[0]]||"pendente")==="pendente").length;
+  document.getElementById("cardsResumo").innerHTML =
+    cardProgresso("takes separados/aprovados (82 no total)", geral)
+    + '<div class="card"><div class="num">'+entregues+'<span style="font-size:16px;color:var(--texto-suave)">/15</span></div><div class="rot">arquivos finais entregues</div><div class="barra"><i style="width:'+Math.round(100*entregues/15)+'%"></i></div></div>'
+    + '<div class="card"><div class="num">'+etapasFeitas+'<span style="font-size:16px;color:var(--texto-suave)">/6</span></div><div class="rot">etapas da ordem de trabalho</div><div class="barra"><i style="width:'+Math.round(100*etapasFeitas/6)+'%"></i></div></div>'
+    + '<div class="card"><div class="num">'+pendAbertas+'</div><div class="rot">confirmações pendentes antes de publicar</div></div>';
+  document.getElementById("cardsVideos").innerHTML =
+    Object.keys(VIDEOS).map(v=>cardProgresso(VIDEOS[v], progressoTakes(v))).join("");
+  document.getElementById("entregasBody").innerHTML = ENTREGAS.map(e=>
+    '<tr><td><code>'+esc(e.id)+'</code></td><td>'+esc(e.formato)+'</td>'
+    +'<td><select data-entrega="'+esc(e.id)+'" aria-label="Status de '+esc(e.id)+'">'
+    +opcoes(STATUS_ENTREGA, state.entregas[e.id]||"a fazer")+'</select></td></tr>'
+  ).join("");
+  document.querySelectorAll("[data-entrega]").forEach(sel=>{
+    sel.addEventListener("change", ()=>{
+      state.entregas[sel.dataset.entrega] = sel.value;
+      agendarSalvar("dg_entregas", {id:sel.dataset.entrega, status:sel.value, updated_at:new Date().toISOString()});
+      renderPainel();
+    });
+  });
+}
+function slotHtml(plano, slot){
+  const t = getTake(plano.id, slot);
+  const nome = nomeArquivo(plano, slot);
+  const campo = (rotulo, chave, tipo, lista)=>{
+    const idAttr = 'data-plano="'+esc(plano.id)+'" data-slot="'+slot+'" data-campo="'+chave+'"';
+    if(tipo==="select") return '<div><label>'+rotulo+'</label><select '+idAttr+'>'+opcoes(lista, t[chave])+'</select></div>';
+    return '<div><label>'+rotulo+'</label><input type="text" '+idAttr+' value="'+esc(t[chave])+'"></div>';
+  };
+  return '<div class="slot"><h4>'+(slot==="principal"?"★ Principal":"Reserva")+'</h4>'
+    + '<div class="nome-arquivo"><code>'+esc(nome)+'</code>'
+    + '<button type="button" class="secundario" data-copiar="'+esc(nome)+'">copiar nome</button></div>'
+    + campo("Arquivo fonte","fonte")
+    + '<div class="grid2">'+campo("TC entrada","tc_in")+campo("TC saída","tc_out")+'</div>'
+    + '<div class="grid2">'+campo("Autorização anúncio pago","autorizacao","select",SIM_NAO)
+    + campo("Vertical 9:16/1:1 ok","vertical_ok","select",SIM_NAO)+'</div>'
+    + '<div class="grid2">'+campo("Status","status","select",STATUS_TAKE)+campo("Responsável","responsavel")+'</div>'
+    + campo("Observação","observacao")
+    + '</div>';
+}
+function renderChecklist(){
+  const porVideo = {};
+  PLANOS.forEach(p=>{ (porVideo[p.video] = porVideo[p.video]||[]).push(p); });
+  let html = "";
+  Object.keys(VIDEOS).forEach(v=>{
+    html += '<div class="grupo-video" data-grupo="'+v+'"><h3>'+esc(VIDEOS[v])+'</h3>';
+    if(v==="V5") html += '<div class="alerta-video">⚠️ Cenas da Fernanda aqui têm que ser <b>monitoria real</b>. Se não houver no banco, avisar o marketing antes de editar — não substituir por aula/evento.</div>';
+    if(v==="V1") html += '<div class="alerta-video">V1_03A: as cores ensinam as partes do texto — não sugerir que toda redação precisa ser pintada. V1_04: só mostrar como nota mil quem de fato tirou mil.</div>';
+    if(v==="V4") html += '<div class="alerta-video">V4_04: o “760” é só texto na tela — não buscar/imitar página do Inep.</div>';
+    porVideo[v].forEach(p=>{
+      html += '<article class="plano" data-plano-card="'+esc(p.id)+'" data-video="'+esc(p.video)+'">'
+        + '<div class="plano-cab"><span class="plano-id">'+esc(p.id)+'</span>'
+        + '<span class="trecho">'+esc(p.trecho)+'</span></div>'
+        + '<p class="cena">'+esc(p.cena)+'</p>'
+        + '<p class="fallback">Fallback: '+esc(p.fallback)+'</p>'
+        + '<div class="slots">'+slotHtml(p,"principal")+slotHtml(p,"reserva")+'</div>'
+        + '</article>';
+    });
+    html += '</div>';
+  });
+  document.getElementById("listaPlanos").innerHTML = html;
+  document.querySelectorAll("[data-campo]").forEach(el=>{
+    const evento = el.tagName==="SELECT" ? "change" : "input";
+    el.addEventListener(evento, ()=>{
+      const t = getTake(el.dataset.plano, el.dataset.slot);
+      t[el.dataset.campo] = el.value;
+      agendarSalvar("dg_takes", registroTake(el.dataset.plano, el.dataset.slot));
+      if(el.dataset.campo==="status") renderPainel();
+      aplicarFiltros();
+    });
+  });
+  document.querySelectorAll("[data-copiar]").forEach(btn=>{
+    btn.addEventListener("click", async ()=>{
+      const texto = btn.dataset.copiar;
+      try{ await navigator.clipboard.writeText(texto); }
+      catch(e){
+        const ta = document.createElement("textarea");
+        ta.value = texto; document.body.appendChild(ta); ta.select();
+        document.execCommand("copy"); ta.remove();
+      }
+      const antes = btn.textContent;
+      btn.textContent = "copiado ✓";
+      setTimeout(()=>{ btn.textContent = antes; }, 1500);
+    });
+  });
+  aplicarFiltros();
+}
+function aplicarFiltros(){
+  const fv = document.getElementById("filtroVideo").value;
+  const fs = document.getElementById("filtroStatus").value;
+  const busca = document.getElementById("busca").value.trim().toLowerCase();
+  let visiveis = 0;
+  PLANOS.forEach(p=>{
+    const card = document.querySelector('[data-plano-card="'+p.id+'"]');
+    if(!card) return;
+    let mostrar = true;
+    if(fv && p.video!==fv) mostrar = false;
+    if(mostrar && fs){
+      mostrar = ["principal","reserva"].some(slot=>getTake(p.id,slot).status===fs);
+    }
+    if(mostrar && busca){
+      const textos = [p.id,p.video,p.trecho,p.cena,p.fallback];
+      ["principal","reserva"].forEach(slot=>{
+        const t = getTake(p.id,slot);
+        textos.push(t.fonte,t.responsavel,t.observacao,t.status);
+      });
+      mostrar = textos.join(" ").toLowerCase().includes(busca);
+    }
+    card.classList.toggle("oculto", !mostrar);
+    if(mostrar) visiveis++;
+  });
+  document.querySelectorAll("[data-grupo]").forEach(g=>{
+    const algum = g.querySelectorAll(".plano:not(.oculto)").length>0;
+    g.style.display = algum ? "" : "none";
+  });
+  document.getElementById("contagemFiltro").textContent =
+    "Mostrando "+visiveis+" de "+PLANOS.length+" planos ("+(visiveis*2)+" takes).";
+}
+function renderEtapas(){
+  document.getElementById("listaEtapas").innerHTML = ETAPAS.map(e=>{
+    const feita = Boolean(state.etapas[e[0]]);
+    return '<div class="etapa'+(feita?" feita":"")+'"><input type="checkbox" data-etapa="'+e[0]+'"'+(feita?" checked":"")+' aria-label="'+esc(e[1])+'"><div class="txt">'+esc(e[1])+'</div></div>';
+  }).join("");
+  document.querySelectorAll("[data-etapa]").forEach(cb=>{
+    cb.addEventListener("change", ()=>{
+      state.etapas[cb.dataset.etapa] = cb.checked;
+      agendarSalvar("dg_etapas", {id:cb.dataset.etapa, feito:cb.checked, updated_at:new Date().toISOString()});
+      renderEtapas(); renderPainel();
+    });
+  });
+}
+function renderPendencias(){
+  document.getElementById("listaPendencias").innerHTML = PENDENCIAS.map(p=>
+    '<div class="pendencia"><div class="txt">'+esc(p[1])+'</div>'
+    + '<select data-pendencia="'+p[0]+'" aria-label="Status: '+esc(p[1])+'">'
+    + opcoes(STATUS_PEND, state.pendencias[p[0]]||"pendente")+'</select></div>'
+  ).join("");
+  document.querySelectorAll("[data-pendencia]").forEach(sel=>{
+    sel.addEventListener("change", ()=>{
+      state.pendencias[sel.dataset.pendencia] = sel.value;
+      agendarSalvar("dg_pendencias", {id:sel.dataset.pendencia, status:sel.value, updated_at:new Date().toISOString()});
+      renderPainel();
+    });
+  });
+}
+function renderTudo(){ renderPainel(); renderChecklist(); renderEtapas(); renderPendencias(); }
+
+/* ---------- exportação CSV (mesmas colunas do CSV original) ---------- */
+function celulaCsv(v){
+  const s = String(v==null?"":v);
+  return /[";\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s;
+}
+function exportarCsv(){
+  const cabecalho = ["ID","Video","Trecho","Cena pra separar (A principal + B reserva)","Fallback",
+    "Arquivo fonte","TC entrada","TC saida","Autorizacao anuncio pago OK?","Vertical 9:16/1:1 OK?","Status","Obs"];
+  const linhas = [cabecalho.join(";")];
+  PLANOS.forEach(p=>{
+    ["principal","reserva"].forEach(slot=>{
+      const t = getTake(p.id, slot);
+      const obsPartes = [];
+      if(slot==="reserva") obsPartes.push("RESERVA");
+      if(t.responsavel) obsPartes.push("Resp: "+t.responsavel);
+      if(t.observacao) obsPartes.push(t.observacao);
+      linhas.push([
+        slot==="reserva" ? p.id+"-R" : p.id,
+        p.video, p.trecho, p.cena, p.fallback,
+        t.fonte, t.tc_in, t.tc_out, t.autorizacao, t.vertical_ok, t.status,
+        obsPartes.join(" | ")
+      ].map(celulaCsv).join(";"));
+    });
+  });
+  const blob = new Blob(["\uFEFF"+linhas.join("\r\n")], {type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "checklist-cenas-demandgen.csv";
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ---------- início ---------- */
+document.getElementById("btnCsv").addEventListener("click", exportarCsv);
+["filtroVideo","filtroStatus"].forEach(id=>document.getElementById(id).addEventListener("change", aplicarFiltros));
+document.getElementById("busca").addEventListener("input", aplicarFiltros);
+
+(async function iniciar(){
+  carregarLocal();
+  const aviso = document.getElementById("modoAviso");
+  if(!supabaseConfigurado()){
+    modoOnline = false;
+    aviso.className = "aviso local";
+    aviso.textContent = "⚠️ modo local — Supabase não configurado/conectado, dados só neste navegador. Cole SUPABASE_URL e SUPABASE_ANON_KEY no topo do script do index.html para compartilhar com a equipe.";
+    setSaveLabel("modo local (dados só neste navegador)");
+    renderTudo();
+    return;
+  }
+  try{
+    await carregarSupabase();
+    modoOnline = true;
+    salvarLocal();
+    aviso.className = "aviso online";
+    aviso.textContent = "✓ Conectado ao Supabase — alterações são compartilhadas com a equipe.";
+    setSaveLabel("conectado ao Supabase ✓");
+  }catch(e){
+    modoOnline = false;
+    aviso.className = "aviso local";
+    aviso.textContent = "⚠️ modo local — Supabase não configurado/conectado, dados só neste navegador. (Falha ao carregar: "+e.message+")";
+    setSaveLabel("modo local (Supabase inacessível)");
+  }
+  renderTudo();
+})();
+</script>
+</body>
+</html>
